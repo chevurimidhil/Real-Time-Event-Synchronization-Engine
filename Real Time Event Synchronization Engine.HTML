@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real-Time Event Synchronization Engine</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(120deg, #4facfe, #00f2fe);
+}
+
+/* Layout */
+.container {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+    width: 240px;
+    background: rgba(255,255,255,0.85);
+    backdrop-filter: blur(12px);
+    padding: 20px;
+    box-shadow: 2px 0 20px rgba(0,0,0,0.1);
+    display: none;
+}
+
+.sidebar h2 {
+    margin-bottom: 25px;
+}
+
+.nav-item {
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.nav-item:hover {
+    background: #4facfe;
+    color: white;
+}
+
+/* Main */
+.main {
+    flex: 1;
+    padding: 30px;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+/* Center Auth Pages */
+.auth-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 80vh;
+}
+
+.auth-card {
+    width: 350px;
+}
+
+/* Cards */
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.card {
+    background: rgba(255,255,255,0.95);
+    border-radius: 14px;
+    padding: 25px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+}
+
+/* Buttons */
+button {
+    padding: 12px 18px;
+    margin-right: 10px;
+    border-radius: 8px;
+    border: none;
+    background: #4facfe;
+    color: white;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #2d8cf0;
+}
+
+input {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+}
+
+/* Tables */
+.table-container {
+    background: rgba(255,255,255,0.9);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    margin-top: 20px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    background: #eaf3ff;
+}
+
+th, td {
+    padding: 14px;
+    border-bottom: 1px solid #eef1f4;
+}
+
+tr:hover {
+    background: #f5f9ff;
+}
+
+.status-active {
+    color: green;
+    font-weight: bold;
+}
+
+.status-failed {
+    color: red;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- Sidebar -->
+<div class="sidebar" id="sidebar">
+    <h2>Event Engine</h2>
+    <div class="nav-item" onclick="showPage('dashboard')">Dashboard</div>
+    <div class="nav-item" onclick="showPage('events')">Events</div>
+    <div class="nav-item" onclick="showPage('replay')">Replay</div>
+    <div class="nav-item" onclick="showPage('admin')">Admin</div>
+    <div class="nav-item" onclick="logout()">Logout</div>
+</div>
+
+<div class="main">
+
+<!-- Register Page -->
+<div id="register" class="page active">
+    <div class="auth-container">
+        <div class="card auth-card">
+            <h2 style="text-align:center;">Register</h2>
+            <input type="text" id="regUser" placeholder="Username">
+            <input type="password" id="regPass" placeholder="Password">
+            <button onclick="register()" style="width:100%;">Register</button>
+            <p style="text-align:center;">
+                Already have account?
+                <span style="color:blue;cursor:pointer;" onclick="showPage('login')">Login</span>
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Login Page -->
+<div id="login" class="page">
+    <div class="auth-container">
+        <div class="card auth-card">
+            <h2 style="text-align:center;">Login</h2>
+            <input type="text" id="loginUser" placeholder="Username">
+            <input type="password" id="loginPass" placeholder="Password">
+            <button onclick="login()" style="width:100%;">Login</button>
+        </div>
+    </div>
+</div>
+
+<!-- Dashboard -->
+<div id="dashboard" class="page">
+    <h1>Dashboard</h1>
+
+    <div class="cards">
+        <div class="card">
+            <h4>Total Events</h4>
+            <span id="totalEvents">0</span>
+        </div>
+
+        <div class="card">
+            <h4>Events / Second</h4>
+            <span id="eps">0</span>
+        </div>
+
+        <div class="card">
+            <h4>Failed Events</h4>
+            <span id="failedEvents">0</span>
+        </div>
+    </div>
+
+    <button onclick="startEngine()">Start Engine</button>
+    <button onclick="stopEngine()">Stop Engine</button>
+</div>
+
+<!-- Events Page -->
+<div id="events" class="page">
+    <h1>Events List</h1>
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Event ID</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Time</th>
+                </tr>
+            </thead>
+            <tbody id="eventTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Replay Page -->
+<div id="replay" class="page">
+    <h1>Replay Failed Events</h1>
+    <button onclick="replayEvents()">Replay Failed Events</button>
+    <ul id="replayList"></ul>
+</div>
+
+<!-- Admin Page -->
+<div id="admin" class="page">
+    <h1>Admin Panel</h1>
+    <button onclick="clearLogs()">Clear Logs</button>
+</div>
+
+</div>
+</div>
+
+<script>
+let users = [];
+let engineRunning = false;
+let eventInterval;
+let totalEvents = 0;
+let failedEvents = 0;
+let eventId = 1000;
+let failedList = [];
+
+function showPage(page) {
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    document.getElementById(page).classList.add("active");
+}
+
+function register(){
+    let u = document.getElementById("regUser").value;
+    let p = document.getElementById("regPass").value;
+
+    users.push({username:u, password:p});
+    alert("Registered Successfully");
+    showPage("login");
+}
+
+function login(){
+    let u = document.getElementById("loginUser").value;
+    let p = document.getElementById("loginPass").value;
+
+    let valid = users.find(user => user.username === u && user.password === p);
+
+    if(valid){
+        document.getElementById("sidebar").style.display = "block";
+        showPage("dashboard");
+    } else {
+        alert("Invalid Login");
+    }
+}
+
+function logout(){
+    document.getElementById("sidebar").style.display = "none";
+    showPage("login");
+}
+
+function startEngine() {
+    if (engineRunning) return;
+    engineRunning = true;
+    eventInterval = setInterval(generateEvent, 1000);
+}
+
+function stopEngine() {
+    engineRunning = false;
+    clearInterval(eventInterval);
+}
+
+function generateEvent() {
+    totalEvents++;
+    eventId++;
+
+    let status = Math.random() < 0.1 ? "FAILED" : "ACTIVE";
+    if(status === "FAILED"){
+        failedEvents++;
+        failedList.push("EVT-" + eventId);
+    }
+
+    document.getElementById("totalEvents").innerText = totalEvents;
+    document.getElementById("failedEvents").innerText = failedEvents;
+    document.getElementById("eps").innerText = 1;
+
+    let row = `
+        <tr>
+            <td>EVT-${eventId}</td>
+            <td>ORDER_EVENT</td>
+            <td class="${status === 'ACTIVE' ? 'status-active' : 'status-failed'}">${status}</td>
+            <td>${new Date().toLocaleTimeString()}</td>
+        </tr>
+    `;
+
+    document.getElementById("eventTable").innerHTML = row + document.getElementById("eventTable").innerHTML;
+}
+
+function replayEvents(){
+    let list = document.getElementById("replayList");
+    list.innerHTML = "";
+    failedList.forEach(e => {
+        let li = document.createElement("li");
+        li.innerText = "Replayed " + e;
+        list.appendChild(li);
+    });
+}
+
+function clearLogs(){
+    document.getElementById("eventTable").innerHTML = "";
+    document.getElementById("replayList").innerHTML = "";
+    totalEvents = 0;
+    failedEvents = 0;
+    failedList = [];
+}
+</script>
+
+</body>
+</html>
